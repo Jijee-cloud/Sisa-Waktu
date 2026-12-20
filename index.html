@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SisaWaktu</title>
+<style>
+:root{--l:#a78bfa;--d:#7c5cdb;--s:#ede9fe;--g:#6b7280;--b:#f4f3f7;--t:#1f2937;--r:16px}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--b);color:var(--t)}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:6px;padding:10px 16px;overflow-x:auto}
+nav b{color:var(--d);font-size:1.15rem;margin-right:auto}
+nav a{color:var(--g);text-decoration:none;padding:6px 12px;border-radius:99px;font-size:.9rem;white-space:nowrap}
+nav a:hover{background:var(--s);color:var(--d)}
+main{max-width:1000px;margin:auto;padding:20px 16px 40px;display:grid;gap:16px;grid-template-columns:repeat(2,1fr)}
+header{grid-column:1/-1}
+h1{font-size:1.6rem}
+header p{color:var(--g)}
+#nm{cursor:pointer;border-bottom:2px dashed var(--l)}
+section{background:#fff;border-radius:var(--r);padding:20px;scroll-margin-top:70px}
+.w{grid-column:1/-1}
+h2{font-size:1.05rem;margin-bottom:12px}
+button,input{font:inherit}
+button{border:0;border-radius:10px;padding:8px 14px;background:var(--s);color:var(--d);cursor:pointer}
+button:hover{background:#ddd6fe}
+.p{background:var(--l);color:#fff}.p:hover{background:var(--d)}
+input{border:1px solid #d1d5db;border-radius:10px;padding:8px 12px;flex:1;min-width:0}
+input:focus{outline:2px solid var(--l);border-color:transparent}
+.f{display:flex;gap:8px}
+ul{list-style:none;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f3}
+li span{flex:1;word-break:break-word}
+li.x span{text-decoration:line-through;color:#9ca3af}
+li button{padding:4px 9px;font-size:.85rem;background:none;color:var(--g)}
+input[type=checkbox]{flex:none;accent-color:var(--d);width:18px;height:18px}
+.em{color:var(--g);padding:10px 0}
+.bar{height:10px;background:var(--s);border-radius:9px;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--l);transition:width .3s}
+.big{font-size:2.2rem;font-weight:700;color:var(--d)}
+#time{font-size:3.6rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.m{display:flex;justify-content:center;gap:8px;margin-bottom:6px}
+.m .on{background:var(--l);color:#fff}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}
+.st b{display:block;font-size:1.7rem;color:var(--d)}
+.st small{color:var(--g)}
+.hb{display:flex;gap:4px}
+.hb button{width:30px;height:30px;padding:0;font-size:.7rem;color:var(--g);background:#f3f4f6}
+.hb .on{background:var(--l);color:#fff}
+.hn{min-width:0;flex:1}
+.hn small{color:var(--g);display:block}
+@media(max-width:700px){main{grid-template-columns:1fr}.st b{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<nav><b>SisaWaktu</b><a href="#tugas">Tugas</a><a href="#fokus">Fokus</a><a href="#statistik">Statistik</a><a href="#kebiasaan">Kebiasaan</a></nav>
+<main>
+<header><h1 id="hi"></h1><p id="tgl"></p></header>
+
+<section id="tugas">
+<h2>Tugas hari ini</h2>
+<div class="bar"><i id="pb"></i></div>
+<p id="pt" style="color:var(--g);font-size:.9rem;margin-bottom:12px"></p>
+<form class="f" onsubmit="addT(event)"><input id="ti" placeholder="Tambah tugas baru…" maxlength="120" required><button class="p">Tambah</button></form>
+<ul id="tl"></ul>
+</section>
+
+<section id="fokus">
+<h2>Timer fokus</h2>
+<div class="m"><button id="bf" onclick="setM('f')">Fokus 25</button><button id="bi" onclick="setM('i')">Istirahat 5</button></div>
+<div id="time">25:00</div>
+<div class="m"><button class="p" id="go" onclick="tog()">Mulai</button><button onclick="setM(mode)">Reset</button></div>
+</section>
+
+<section id="statistik" class="w">
+<h2>Statistik produktivitas</h2>
+<div class="st" id="st"></div>
+</section>
+
+<section id="kebiasaan" class="w">
+<h2>Pelacak kebiasaan</h2>
+<form class="f" onsubmit="addH(event)"><input id="hi2" placeholder="Kebiasaan baru, mis. Baca Al-Qur'an" maxlength="60" required><button class="p">Tambah</button></form>
+<ul id="hl"></ul>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),K='sisawaktu',td=d=>(d||new Date()).toLocaleDateString('sv'),
+e=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
+S=JSON.parse(localStorage.getItem(K)||'null')||{name:'',tasks:[],habits:[],pomo:{}},
+save=()=>{localStorage.setItem(K,JSON.stringify(S));render()},
+days=n=>[...Array(n)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(n-1-i));return d});
+
+function streak(h){let n=0,d=new Date();if(!h.days.includes(td(d)))d.setDate(d.getDate()-1);
+while(h.days.includes(td(d))){n++;d.setDate(d.getDate()-1)}return n}
+
+function render(){
+ const h=new Date().getHours(),sp=h<11?'Selamat pagi':h<15?'Selamat siang':h<18?'Selamat sore':'Selamat malam';
+ $('#hi').innerHTML=`${sp}, <span id="nm" title="Klik untuk ganti nama" onclick="S.name=prompt('Nama kamu?',S.name)||S.name;save()">${e(S.name||'Kawan')}</span> 👋`;
+ $('#tgl').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const T=S.tasks.filter(t=>t.d==td()||!t.done),dn=T.filter(t=>t.done).length,pc=T.length?Math.round(dn/T.length*100):0;
+ $('#pb').style.width=pc+'%';$('#pt').textContent=`${pc}% selesai (${dn} dari ${T.length} tugas)`;
+ $('#tl').innerHTML=T.map(t=>`<li class="${t.done?'x':''}"><input type="checkbox" ${t.done?'checked':''} onchange="tT(${t.id})"><span>${e(t.t)}</span><button onclick="eT(${t.id})">Ubah</button><button onclick="dT(${t.id})">Hapus</button></li>`).join('')||'<li class="em">Belum ada tugas. Tulis satu di atas.</li>';
+ const p=S.pomo[td()]||0,bs=Math.max(0,...S.habits.map(streak));
+ $('#st').innerHTML=`<div><b>${pc}%</b><small>Progres tugas</small></div><div><b>${p}</b><small>Sesi fokus (${p*25} mnt)</small></div><div><b>${bs}</b><small>Streak terbaik (hari)</small></div>`;
+ $('#hl').innerHTML=S.habits.map(x=>`<li><div class="hn">${e(x.n)}<small>Streak ${streak(x)} hari</small></div><div class="hb">${days(7).map(d=>`<button class="${x.days.includes(td(d))?'on':''}" title="${td(d)}" onclick="tH(${x.id},'${td(d)}')">${d.toLocaleDateString('id-ID',{weekday:'narrow'})}</button>`).join('')}</div><button onclick="dH(${x.id})">Hapus</button></li>`).join('')||'<li class="em">Belum ada kebiasaan. Mulai dengan satu yang kecil.</li>';
+}
+const id=()=>Date.now()+Math.floor(Math.random()*1e3);
+function addT(ev){ev.preventDefault();S.tasks.push({id:id(),t:$('#ti').value.trim(),d:td(),done:false});$('#ti').value='';save()}
+const tT=i=>{const t=S.tasks.find(x=>x.id==i);t.done=!t.done;save()},
+dT=i=>{S.tasks=S.tasks.filter(x=>x.id!=i);save()},
+eT=i=>{const t=S.tasks.find(x=>x.id==i),v=prompt('Ubah tugas:',t.t);if(v&&v.trim()){t.t=v.trim();save()}};
+function addH(ev){ev.preventDefault();S.habits.push({id:id(),n:$('#hi2').value.trim(),days:[]});$('#hi2').value='';save()}
+const tH=(i,d)=>{const h=S.habits.find(x=>x.id==i);h.days=h.days.includes(d)?h.days.filter(x=>x!=d):[...h.days,d];save()},
+dH=i=>{if(confirm('Hapus kebiasaan ini?')){S.habits=S.habits.filter(x=>x.id!=i);save()}};
+
+// Timer Pomodoro
+let mode='f',left=1500,tm=null,end=0;const D={f:1500,i:300};
+function draw(){const t=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;
+ $('#time').textContent=t;$('#go').textContent=tm?'Jeda':'Mulai';
+ $('#bf').className=mode=='f'?'on':'';$('#bi').className=mode=='i'?'on':'';
+ document.title=tm?`${t} · SisaWaktu`:'SisaWaktu'}
+function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=660;o.start();o.stop(c.currentTime+.6)}catch{}}
+function tick(){left=Math.max(0,Math.round((end-Date.now())/1000));
+ if(!left){beep();if(mode=='f'){S.pomo[td()]=(S.pomo[td()]||0)+1;save()}setM(mode=='f'?'i':'f');return}draw()}
+function tog(){if(tm){clearInterval(tm);tm=null}else{end=Date.now()+left*1000;tm=setInterval(tick,500)}draw()}
+function setM(m){clearInterval(tm);tm=null;mode=m;left=D[m];draw()}
+
+render();draw();
+</script>
+</body>
+</html>
